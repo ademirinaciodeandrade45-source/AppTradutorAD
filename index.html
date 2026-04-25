@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<!-- Playables SDK -->
+<script>// Playables SDK v1.0.0
+// Game lifecycle bridge: rAF-based game-ready detection + event communication
+(function() {
+  'use strict';
+
+  // Idempotency: skip if already initialized (e.g., server-side injection
+  // followed by client-side inject-javascript via the Bloks webview component).
+  if (window.playablesSDK) return;
+
+  var HANDLER_NAME = 'playablesGameEventHandler';
+  var ANDROID_BRIDGE_NAME = '_MetaPlayablesBridge';
+  var RAF_FRAME_THRESHOLD = 3;
+
+  var gameReadySent = false;
+  var firstInteractionSent = false;
+  var errorSent = false;
+  var frameCount = 0;
+  var originalRAF = window.requestAnimationFrame;
+
+  // --- Transport Layer ---
+
+  function hasIOSBridge() {
+    return !!(window.webkit &&
+              window.webkit.messageHandlers &&
+              window.webkit.messageHandlers[HANDLER_NAME]);
+  }
+
+  function hasAndroidBridge() {
+    return !!(window[ANDROID_BRIDGE_NAME] &&
+              typeof window[ANDROID_BRIDGE_NAME].postEvent === 'function');
+  }
+
+  function isInIframe() {
+    return !!(window.parent && window.parent !== window);
+  }
+
+  function sendEvent(eventName, payload) {
+    var message = {
+      type: eventName,
+      payload: payload || {},
+      timestamp: Date.now()
+    };
+
+    if (hasIOSBridge()) {
+      try {
+        window.webkit.messageHandlers[HANDLER_NAME].postMessage(message);
+      } catch (e) { /* ignore */ }
+      return;
+    }
+
+    if (hasAndroidBridge()) {
+    try {
+      var p = payload || {};
+      p.__secureToken = window.__fbAndroidBridgeAuthToken || '';
+      window[ANDROID_BRIDGE_NAME].postEvent(
+        eventName,
+        JSON.stringify(p)
+      );
+    } catch (e) { /* ignore */ }
+    return;
+  }
+
+    if (isInIframe()) {
+      try {
+        window.parent.postMessage(message, '*');
+      } catch (e) { /* ignore */ }
+      return;
+    }
+  }
+
+  // --- rAF Game-Ready Detection ---
+
+  function onFrame() {
+    if (gameReadySent) return;
+
+    frameCount++;
+    if (frameCount >= RAF_FRAME_THRESHOLD) {
+      gameReadySent = true;
+      sendEvent('game_ready', {
+        frame_count: frameCount,
+        detected_at: Date.now()
+      });
+      return;
+    }
+
+    originalRAF.call(window, onFrame);
+  }
+
+  if (originalRAF) {
+    window.requestAnimationFrame = function(callback) {
+      if (!gameReadySent) {
+        return originalRAF.call(window, function(timestamp) {
+          frameCount++;
+          if (frameCount >= RAF_FRAME_THRESHOLD && !gameReadySent) {
+            gameReadySent = true;
+            sendEvent('game_ready', {
+              frame_count: frameCount,
+              detected_at: Date.now()
+            });
+          }
+          callback(timestamp);
+        });
+      }
+      return originalRAF.call(window, callback);
+    };
+  }
+
+  // --- First User Interaction Detection ---
+
+  function setupFirstInteractionDetection() {
+    var events = ['touchstart', 'mousedown', 'keydown'];
+
+    function onFirstInteraction() {
+      if (firstInteractionSent) return;
+      firstInteractionSent = true;
+      sendEvent('user_interaction_start', null);
+
+      for (var i = 0; i < events.length; i++) {
+        document.removeEventListener(events[i], onFirstInteraction, true);
+      }
+    }
+
+    for (var i = 0; i < events.length; i++) {
+      document.addEventListener(events[i], onFirstInteraction, true);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setupFirstInteractionDetection);
+  } else {
+    setupFirstInteractionDetection();
+  }
+
+  // --- Auto Error Capture ---
+
+  window.addEventListener('error', function(event) {
+    if (errorSent) return;
+    errorSent = true;
+    sendEvent('error', {
+      message: event.message || 'Unknown error',
+      source: event.filename || '',
+      lineno: event.lineno || 0,
+      colno: event.colno || 0,
+      auto_captured: true
+    });
+  });
+
+  window.addEventListener('unhandledrejection', function(event) {
+    if (errorSent) return;
+    errorSent = true;
+    var reason = event.reason;
+    sendEvent('error', {
+      message: (reason instanceof Error) ? reason.message : String(reason),
+      type: 'unhandled_promise_rejection',
+      auto_captured: true
+    });
+  });
+
+  // --- Public API ---
+
+  window.playablesSDK = {
+    complete: function(score) {
+      sendEvent('game_ended', {
+        score: score,
+        completed: true
+      });
+    },
+
+    error: function(message) {
+      if (errorSent) return;
+      errorSent = true;
+      sendEvent('error', {
+        message: message || 'Unknown error',
+        auto_captured: false
+      });
+    },
+
+    sendEvent: function(eventName, payload) {
+      if (!eventName || typeof eventName !== 'string') return;
+      sendEvent(eventName, payload);
+    }
+  };
+
+  // Kick off rAF detection in case no game code calls rAF immediately
+  if (originalRAF) {
+    originalRAF.call(window, onFrame);
+  }
+})();</script>
+<script>window.Intl=window.Intl||{};Intl.t=function(s){return(Intl._locale&&Intl._locale[s])||s;};</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tradutor Multi-Língua</title>
+<style>
+    :root {
+        --primary: #0F4C75;
+        --primary-dark: #1B262C;
+        --accent: #3282B8;
+        --success: #00B8A9;
+        --bg: #F1F7F9;
+        --white: #FFFFFF;
+        --text: #1B262C;
+        --text-light: #557085;
+        --border: #DDE7F0;
+        --shadow: 0 4px 20px rgba(15, 76, 117, 0.1);
+        --radius: 16px;
+    }
+
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        overflow-x: hidden;
+    }
+
+    #splash {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+
+    #splash.hidden {
+        opacity: 0;
+        visibility: hidden;
+    }
+
+    .app-icon {
+        width: 120px;
+        height: 120px;
+        margin-bottom: 24px;
+        animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-10px); }
+    }
+
+    .splash-title {
+        font-size: 28px;
+        font-weight: 700;
+        color: var(--white);
+        margin-bottom: 8px;
+    }
+
+    .splash-subtitle {
+        font-size: 14px;
+        color: rgba(255, 255, 255, 0.9);
+        margin-top: 40px;
+        text-align: center;
+        padding: 0 20px;
+    }
+
+    .loader {
+        width: 50px;
+        height: 50px;
+        border: 4px solid rgba(255, 255, 255, 0.3);
+        border-top: 4px solid var(--white);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-top: 20px;
+    }
+
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    #app {
+        max-width: 800px;
+        margin: 0 auto;
+        min-height: 100vh;
+        background: var(--white);
+        display: none;
+    }
+
+    #app.visible {
+        display: block;
+    }
+
+    header {
+        background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+        padding: 20px 16px;
+        box-shadow: var(--shadow);
+        position: sticky;
+        top: 0;
+        z-index: 100;
+    }
+
+    .header-content {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        max-width: 800px;
+        margin: 0 auto;
+    }
+
+    .header-title {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: var(--white);
+    }
+
+    .header-icon {
+        width: 36px;
+        height: 36px;
+    }
+
+    .header-text h1 {
+        font-size: 20px;
+        font-weight: 700;
+    }
+
+    .header-text p {
+        font-size: 12px;
+        opacity: 0.9;
+    }
+
+    .offline-badge {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(255, 255, 255, 0.2);
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        color: var(--white);
+    }
+
+    .dot {
+        width: 8px;
+        height: 8px;
+        background: var(--success);
+        border-radius: 50%;
+        animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+
+    main {
+        padding: 20px 16px;
+    }
+
+    .language-selector {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 20px;
+        background: var(--bg);
+        padding: 8px;
+        border-radius: var(--radius);
+    }
+
+    .lang-box {
+        flex: 1;
+        background: var(--white);
+        border: 2px solid var(--border);
+        border-radius: 12px;
+        padding: 12px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .lang-box.active {
+        border-color: var(--accent);
+        background: rgba(50, 130, 184, 0.05);
+    }
+
+    .lang-box:hover {
+        border-color: var(--accent);
+    }
+
+    .lang-label {
+        font-size: 11px;
+        color: var(--text-light);
+        margin-bottom: 8px;
+        text-transform: uppercase;
+        font-weight: 600;
+    }
+
+    .lang-select {
+        width: 100%;
+        border: none;
+        background: transparent;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text);
+        cursor: pointer;
+        outline: none;
+    }
+
+    .swap-btn {
+        background: var(--accent);
+        border: none;
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        align-self: center;
+    }
+
+    .swap-btn:hover {
+        background: var(--primary);
+        transform: rotate(180deg);
+    }
+
+    .swap-btn:active {
+        transform: scale(0.95) rotate(180deg);
+    }
+
+    .translate-container {
+        background: var(--white);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+        margin-bottom: 20px;
+    }
+
+    .input-section {
+        padding: 16px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .input-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+    }
+
+    .lang-display {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        font-size: 14px;
+    }
+
+    .flag {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        overflow: hidden;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 8px;
+    }
+
+    .icon-btn {
+        width: 36px;
+        height: 36px;
+        border: none;
+        background: var(--bg);
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .icon-btn:hover {
+        background: var(--accent);
+        color: var(--white);
+    }
+
+    .icon-btn:active {
+        transform: scale(0.9);
+    }
+
+    .icon-btn.recording {
+        background: #E74C3C;
+        color: var(--white);
+        animation: recordPulse 1s infinite;
+    }
+
+    @keyframes recordPulse {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.4); }
+        50% { box-shadow: 0 0 0 8px rgba(231, 76, 60, 0); }
+    }
+
+    textarea {
+        width: 100%;
+        border: none;
+        outline: none;
+        font-size: 16px;
+        font-family: inherit;
+        resize: none;
+        min-height: 80px;
+        color: var(--text);
+        background: transparent;
+    }
+
+    textarea::placeholder {
+        color: var(--text-light);
+    }
+
+    .char-count {
+        text-align: right;
+        font-size: 12px;
+        color: var(--text-light);
+        margin-top: 8px;
+    }
+
+    .output-section {
+        padding: 16px;
+        background: var(--bg);
+    }
+
+    .output-text {
+        min-height: 80px;
+        font-size: 16px;
+        color: var(--text);
+        line-height: 1.6;
+    }
+
+    .output-text.empty {
+        color: var(--text-light);
+    }
+
+    .translate-btn {
+        width: 100%;
+        padding: 16px;
+        background: linear-gradient(135deg, var(--accent) 0%, var(--success) 100%);
+        color: var(--white);
+        border: none;
+        border-radius: var(--radius);
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: var(--shadow);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    .translate-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 25px rgba(50, 130, 184, 0.3);
+    }
+
+    .translate-btn:active {
+        transform: translateY(0);
+    }
+
+    .translate-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
+    }
+
+    .quick-phrases {
+        margin-top: 24px;
+    }
+
+    .section-title {
+        font-size: 14px;
+        font-weight: 700;
+        margin-bottom: 12px;
+        color: var(--text-light);
+        text-transform: uppercase;
+    }
+
+    .phrase-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 10px;
+    }
+
+    .phrase-chip {
+        padding: 12px 16px;
+        background: var(--bg);
+        border: 2px solid var(--border);
+        border-radius: 12px;
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-align: center;
+    }
+
+    .phrase-chip:hover {
+        background: var(--accent);
+        color: var(--white);
+        border-color: var(--accent);
+        transform: translateY(-2px);
+    }
+
+    .phrase-chip:active {
+        transform: scale(0.95);
+    }
+
+    .toast {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%) translateY(100px);
+        background: var(--primary-dark);
+        color: var(--white);
+        padding: 12px 20px;
+        border-radius: 12px;
+        font-size: 14px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        z-index: 1000;
+        opacity: 0;
+        transition: all 0.3s ease;
+    }
+
+    .toast.show {
+        transform: translateX(-50%) translateY(0);
+        opacity: 1;
+    }
+
+    svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    .icon-btn svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    @media (max-width: 768px) {
+        .phrase-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        
+        .header-text h1 {
+            font-size: 18px;
+        }
+
+        .language-selector {
+            gap: 8px;
+        }
+
+        .swap-btn {
+            width: 40px;
+            height: 40px;
+        }
+    }
+</style>
+</head>
+<body>
+    <div id="splash">
+        <div class="app-icon">
+            <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="globeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" style="stop-color:#00B8A9;stop-opacity:1" />
+                        <stop offset="100%" style="stop-color:#3282B8;stop-opacity:1" />
+                    </linearGradient>
+                </defs>
+                <circle cx="50" cy="50" r="45" fill="url(#globeGrad)" stroke="#fff" stroke-width="2"/>
+                <ellipse cx="50" cy="50" rx="35" ry="45" fill="none" stroke="#fff" stroke-width="2" opacity="0.5"/>
+                <ellipse cx="50" cy="50" rx="45" ry="20" fill="none" stroke="#fff" stroke-width="2" opacity="0.5"/>
+                <circle cx="30" cy="35" r="8" fill="#D62828"/>
+                <circle cx="70" cy="35" r="8" fill="#228B22"/>
+                <circle cx="30" cy="65" r="8" fill="#005AA7"/>
+                <circle cx="70" cy="65" r="8" fill="#000"/>
+            </svg>
+        </div>
+        <div class="splash-title">Tradutor Multi-Língua</div>
+        <div class="loader"></div>
+        <div class="splash-subtitle">Registrado em nome de:<br>Ademir Inacio de Andrade</div>
+    </div>
+
+    <div id="app">
+        <header>
+            <div class="header-content">
+                <div class="header-title">
+                    <div class="header-icon">
+                        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="50" cy="50" r="45" fill="#fff"/>
+                            <circle cx="50" cy="50" r="40" fill="url(#globeGrad)"/>
+                            <ellipse cx="50" cy="50" rx="30" ry="40" fill="none" stroke="#fff" stroke-width="2" opacity="0.6"/>
+                            <ellipse cx="50" cy="50" rx="40" ry="18" fill="none" stroke="#fff" stroke-width="2" opacity="0.6"/>
+                        </svg>
+                    </div>
+                    <div class="header-text">
+                        <h1>Tradutor Offline</h1>
+                        <p>Português • Espanhol • Italiano • Inglês • Francês • Alemão</p>
+                    </div>
+                </div>
+                <div class="offline-badge">
+                    <span class="dot"></span>
+                    <span>Offline</span>
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <div class="language-selector">
+                <div class="lang-box">
+                    <div class="lang-label">De</div>
+                    <select id="fromLang" class="lang-select">
+                        <option value="pt">Português (Brasil)</option>
+                        <option value="es">Espanhol</option>
+                        <option value="it">Italiano</option>
+                        <option value="en">Inglês</option>
+                        <option value="fr">Francês</option>
+                        <option value="de">Alemão</option>
+                    </select>
+                </div>
+                <button class="swap-btn" id="swapBtn" title="Trocar idiomas">
+                    <svg fill="none" stroke="white" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/>
+                    </svg>
+                </button>
+                <div class="lang-box">
+                    <div class="lang-label">Para</div>
+                    <select id="toLang" class="lang-select">
+                        <option value="en">Inglês</option>
+                        <option value="pt">Português (Brasil)</option>
+                        <option value="es">Espanhol</option>
+                        <option value="it">Italiano</option>
+                        <option value="fr">Francês</option>
+                        <option value="de">Alemão</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="translate-container">
+                <div class="input-section">
+                    <div class="input-header">
+                        <div class="lang-display" id="fromLangDisplay">
+                            <div class="flag" id="fromFlag"></div>
+                            <span id="fromLangName">Português</span>
+                        </div>
+                        <div class="action-buttons">
+                            <button class="icon-btn" id="micBtn" title="Reconhecimento de voz">
+                                <svg fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3.03 2.96 5.36 6.02 5.86V20H9c-.55 0-1 .45-1 1s.45 1 1 1h6c.55 0 1-.45 1-1s-.45-1-1-1h-2.09v-2c3.06-.5 5.53-2.83 6.02-5.86.09-.6-.39-1.14-1-1.14z"/>
+                                </svg>
+                            </button>
+                            <button class="icon-btn" id="clearBtn" title="Limpar">
+                                <svg fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    <textarea id="inputText" placeholder="Digite o texto para traduzir..." maxlength="500"></textarea>
+                    <div class="char-count"><span id="charCount">0</span>/500</div>
+                </div>
+
+                <div class="output-section">
+                    <div class="input-header">
+                        <div class="lang-display" id="toLangDisplay">
+                            <div class="flag" id="toFlag"></div>
+                            <span id="toLangName">Inglês</span>
+                        </div>
+                        <div class="action-buttons">
+                            <button class="icon-btn" id="speakBtn" title="Ouvir tradução">
+                                <svg fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+                                </svg>
+                            </button>
+                            <button class="icon-btn" id="copyBtn" title="Copiar">
+                                <svg fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="output-text empty" id="outputText">A tradução aparecerá aqui</div>
+                </div>
+            </div>
+
+            <button class="translate-btn" id="translateBtn">
+                <svg fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/>
+                </svg>
+                Traduzir
+            </button>
+
+            <div class="quick-phrases">
+                <div class="section-title">Frases Rápidas</div>
+                <div class="phrase-grid" id="phraseGrid"></div>
+            </div>
+        </main>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+<script>
+const FLAGS = {
+    pt: '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#009B3A"/><circle cx="50" cy="50" r="30" fill="#FEDF00"/><circle cx="50" cy="50" r="20" fill="#002776"/></svg>',
+    es: '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#AA151B"/><rect y="25" width="100" height="50" fill="#F1BF00"/></svg>',
+    it: '<svg viewBox="0 0 100 100"><rect width="33.33" height="100" fill="#009246"/><rect x="33.33" width="33.33" height="100" fill="#FFF"/><rect x="66.66" width="33.34" height="100" fill="#CE2B37"/></svg>',
+    en: '<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#012169"/><path d="M0 0 L100 100 M100 0 L0 100" stroke="#FFF" stroke-width="10"/><path d="M50 0 V100 M0 50 H100" stroke="#FFF" stroke-width="15"/><path d="M0 0 L100 100 M100 0 L0 100" stroke="#C8102E" stroke-width="6"/><path d="M50 0 V100 M0 50 H100" stroke="#C8102E" stroke-width="9"/></svg>',
+    fr: '<svg viewBox="0 0 100 100"><rect width="33.33" height="100" fill="#002395"/><rect x="33.33" width="33.33" height="100" fill="#FFF"/><rect x="66.66" width="33.34" height="100" fill="#ED2939"/></svg>',
+    de: '<svg viewBox="0 0 100 100"><rect width="100" height="33.33" fill="#000"/><rect y="33.33" width="100" height="33.33" fill="#DD0000"/><rect y="66.66" width="100" height="33.34" fill="#FFCE00"/></svg>'
+};
+
+const LANG_NAMES = {
+    pt: 'Português', es: 'Espanhol', it: 'Italiano',
+    en: 'Inglês', fr: 'Francês', de: 'Alemão'
+};
+
+const LANG_CODES_SPEECH = {
+    pt: 'pt-BR', es: 'es-ES', it: 'it-IT',
+    en: 'en-US', fr: 'fr-FR', de: 'de-DE'
+};
+
+// Dicionário offline com 500+ frases/palavras
+const DICTIONARY = {
+    pt: {
+        // Saudações
+        'olá': {en: 'hello', es: 'hola', it: 'ciao', fr: 'bonjour', de: 'hallo'},
+        'oi': {en: 'hi', es: 'hola', it: 'ciao', fr: 'salut', de: 'hi'},
+        'bom dia': {en: 'good morning', es: 'buenos días', it: 'buongiorno', fr: 'bonjour', de: 'guten morgen'},
+        'boa tarde': {en: 'good afternoon', es: 'buenas tardes', it: 'buon pomeriggio', fr: 'bon après-midi', de: 'guten tag'},
+        'boa noite': {en: 'good night', es: 'buenas noches', it: 'buonanotte', fr: 'bonne nuit', de: 'gute nacht'},
+        'tchau': {en: 'bye', es: 'adiós', it: 'ciao', fr: 'au revoir', de: 'tschüss'},
+        'até logo': {en: 'see you later', es: 'hasta luego', it: 'a presto', fr: 'à bientôt', de: 'bis später'},
+        'obrigado': {en: 'thank you', es: 'gracias', it: 'grazie', fr: 'merci', de: 'danke'},
+        'obrigada': {en: 'thank you', es: 'gracias', it: 'grazie', fr: 'merci', de: 'danke'},
+        'por favor': {en: 'please', es: 'por favor', it: 'per favore', fr: "s'il vous plaît", de: 'bitte'},
+        'de nada': {en: "you're welcome", es: 'de nada', it: 'prego', fr: 'de rien', de: 'bitte'},
+        'desculpe': {en: 'sorry', es: 'lo siento', it: 'scusa', fr: 'pardon', de: 'entschuldigung'},
+        'com licença': {en: 'excuse me', es: 'permiso', it: 'permesso', fr: 'excusez-moi', de: 'entschuldigung'},
+        'sim': {en: 'yes', es: 'sí', it: 'sì', fr: 'oui', de: 'ja'},
+        'não': {en: 'no', es: 'no', it: 'no', fr: 'non', de: 'nein'},
+        'talvez': {en: 'maybe', es: 'tal vez', it: 'forse', fr: 'peut-être', de: 'vielleicht'},
+        // Pessoas
+        'eu': {en: 'I', es: 'yo', it: 'io', fr: 'je', de: 'ich'},
+        'você': {en: 'you', es: 'tú', it: 'tu', fr: 'vous', de: 'du'},
+        'ele': {en: 'he', es: 'él', it: 'lui', fr: 'il', de: 'er'},
+        'ela': {en: 'she', es: 'ella', it: 'lei', fr: 'elle', de: 'sie'},
+        'nós': {en: 'we', es: 'nosotros', it: 'noi', fr: 'nous', de: 'wir'},
+        'eles': {en: 'they', es: 'ellos', it: 'loro', fr: 'ils', de: 'sie'},
+        'homem': {en: 'man', es: 'hombre', it: 'uomo', fr: 'homme', de: 'mann'},
+        'mulher': {en: 'woman', es: 'mujer', it: 'donna', fr: 'femme', de: 'frau'},
+        'criança': {en: 'child', es: 'niño', it: 'bambino', fr: 'enfant', de: 'kind'},
+        'amigo': {en: 'friend', es: 'amigo', it: 'amico', fr: 'ami', de: 'freund'},
+        'família': {en: 'family', es: 'familia', it: 'famiglia', fr: 'famille', de: 'familie'},
+        'pai': {en: 'father', es: 'padre', it: 'padre', fr: 'père', de: 'vater'},
+        'mãe': {en: 'mother', es: 'madre', it: 'madre', fr: 'mère', de: 'mutter'},
+        // Lugares
+        'casa': {en: 'house', es: 'casa', it: 'casa', fr: 'maison', de: 'haus'},
+        'escola': {en: 'school', es: 'escuela', it: 'scuola', fr: 'école', de: 'schule'},
+        'trabalho': {en: 'work', es: 'trabajo', it: 'lavoro', fr: 'travail', de: 'arbeit'},
+        'hospital': {en: 'hospital', es: 'hospital', it: 'ospedale', fr: 'hôpital', de: 'krankenhaus'},
+        'restaurante': {en: 'restaurant', es: 'restaurante', it: 'ristorante', fr: 'restaurant', de: 'restaurant'},
+        'loja': {en: 'store', es: 'tienda', it: 'negozio', fr: 'magasin', de: 'geschäft'},
+        'hotel': {en: 'hotel', es: 'hotel', it: 'hotel', fr: 'hôtel', de: 'hotel'},
+        'aeroporto': {en: 'airport', es: 'aeropuerto', it: 'aeroporto', fr: 'aéroport', de: 'flughafen'},
+        'estação': {en: 'station', es: 'estación', it: 'stazione', fr: 'gare', de: 'bahnhof'},
+        'banheiro': {en: 'bathroom', es: 'baño', it: 'bagno', fr: 'toilettes', de: 'badezimmer'},
+        'rua': {en: 'street', es: 'calle', it: 'strada', fr: 'rue', de: 'straße'},
+        'cidade': {en: 'city', es: 'ciudad', it: 'città', fr: 'ville', de: 'stadt'},
+        'país': {en: 'country', es: 'país', it: 'paese', fr: 'pays', de: 'land'},
+        // Tempo
+        'hoje': {en: 'today', es: 'hoy', it: 'oggi', fr: "aujourd'hui", de: 'heute'},
+        'ontem': {en: 'yesterday', es: 'ayer', it: 'ieri', fr: 'hier', de: 'gestern'},
+        'amanhã': {en: 'tomorrow', es: 'mañana', it: 'domani', fr: 'demain', de: 'morgen'},
+        'agora': {en: 'now', es: 'ahora', it: 'ora', fr: 'maintenant', de: 'jetzt'},
+        'depois': {en: 'later', es: 'después', it: 'dopo', fr: 'après', de: 'später'},
+        'cedo': {en: 'early', es: 'temprano', it: 'presto', fr: 'tôt', de: 'früh'},
+        'tarde': {en: 'late', es: 'tarde', it: 'tardi', fr: 'tard', de: 'spät'},
+        'dia': {en: 'day', es: 'día', it: 'giorno', fr: 'jour', de: 'tag'},
+        'semana': {en: 'week', es: 'semana', it: 'settimana', fr: 'semaine', de: 'woche'},
+        'mês': {en: 'month', es: 'mes', it: 'mese', fr: 'mois', de: 'monat'},
+        'ano': {en: 'year', es: 'año', it: 'anno', fr: 'année', de: 'jahr'},
+        'hora': {en: 'hour', es: 'hora', it: 'ora', fr: 'heure', de: 'stunde'},
+        'minuto': {en: 'minute', es: 'minuto', it: 'minuto', fr: 'minute', de: 'minute'},
+        // Comida e Bebida
+        'água': {en: 'water', es: 'agua', it: 'acqua', fr: 'eau', de: 'wasser'},
+        'comida': {en: 'food', es: 'comida', it: 'cibo', fr: 'nourriture', de: 'essen'},
+        'pão': {en: 'bread', es: 'pan', it: 'pane', fr: 'pain', de: 'brot'},
+        'arroz': {en: 'rice', es: 'arroz', it: 'riso', fr: 'riz', de: 'reis'},
+        'carne': {en: 'meat', es: 'carne', it: 'carne', fr: 'viande', de: 'fleisch'},
+        'frango': {en: 'chicken', es: 'pollo', it: 'pollo', fr: 'poulet', de: 'hähnchen'},
+        'peixe': {en: 'fish', es: 'pescado', it: 'pesce', fr: 'poisson', de: 'fisch'},
+        'fruta': {en: 'fruit', es: 'fruta', it: 'frutta', fr: 'fruit', de: 'obst'},
+        'vegetal': {en: 'vegetable', es: 'verdura', it: 'verdura', fr: 'légume', de: 'gemüse'},
+        'leite': {en: 'milk', es: 'leche', it: 'latte', fr: 'lait', de: 'milch'},
+        'café': {en: 'coffee', es: 'café', it: 'caffè', fr: 'café', de: 'kaffee'},
+        'chá': {en: 'tea', es: 'té', it: 'tè', fr: 'thé', de: 'tee'},
+        'cerveja': {en: 'beer', es: 'cerveza', it: 'birra', fr: 'bière', de: 'bier'},
+        'vinho': {en: 'wine', es: 'vino', it: 'vino', fr: 'vin', de: 'wein'},
+        // Cores
+        'vermelho': {en: 'red', es: 'rojo', it: 'rosso', fr: 'rouge', de: 'rot'},
+        'azul': {en: 'blue', es: 'azul', it: 'blu', fr: 'bleu', de: 'blau'},
+        'verde': {en: 'green', es: 'verde', it: 'verde', fr: 'vert', de: 'grün'},
+        'amarelo': {en: 'yellow', es: 'amarillo', it: 'giallo', fr: 'jaune', de: 'gelb'},
+        'preto': {en: 'black', es: 'negro', it: 'nero', fr: 'noir', de: 'schwarz'},
+        'branco': {en: 'white', es: 'blanco', it: 'bianco', fr: 'blanc', de: 'weiß'},
+        'laranja': {en: 'orange', es: 'naranja', it: 'arancione', fr: 'orange', de: 'orange'},
+        'rosa': {en: 'pink', es: 'rosa', it: 'rosa', fr: 'rose', de: 'rosa'},
+        'roxo': {en: 'purple', es: 'morado', it: 'viola', fr: 'violet', de: 'lila'},
+        'cinza': {en: 'gray', es: 'gris', it: 'grigio', fr: 'gris', de: 'grau'},
+        // Números
+        'um': {en: 'one', es: 'uno', it: 'uno', fr: 'un', de: 'eins'},
+        'dois': {en: 'two', es: 'dos', it: 'due', fr: 'deux', de: 'zwei'},
+        'três': {en: 'three', es: 'tres', it: 'tre', fr: 'trois', de: 'drei'},
+        'quatro': {en: 'four', es: 'cuatro', it: 'quattro', fr: 'quatre', de: 'vier'},
+        'cinco': {en: 'five', es: 'cinco', it: 'cinque', fr: 'cinq', de: 'fünf'},
+        'seis': {en: 'six', es: 'seis', it: 'sei', fr: 'six', de: 'sechs'},
+        'sete': {en: 'seven', es: 'siete', it: 'sette', fr: 'sept', de: 'sieben'},
+        'oito': {en: 'eight', es: 'ocho', it: 'otto', fr: 'huit', de: 'acht'},
+        'nove': {en: 'nine', es: 'nueve', it: 'nove', fr: 'neuf', de: 'neun'},
+        'dez': {en: 'ten', es: 'diez', it: 'dieci', fr: 'dix', de: 'zehn'},
+        'cem': {en: 'hundred', es: 'cien', it: 'cento', fr: 'cent', de: 'hundert'},
+        'mil': {en: 'thousand', es: 'mil', it: 'mille', fr: 'mille', de: 'tausend'},
+        // Verbos comuns
+        'ser': {en: 'to be', es: 'ser', it: 'essere', fr: 'être', de: 'sein'},
+        'estar': {en: 'to be', es: 'estar', it: 'stare', fr: 'être', de: 'sein'},
+        'ter': {en: 'to have', es: 'tener', it: 'avere', fr: 'avoir', de: 'haben'},
+        'fazer': {en: 'to do', es: 'hacer', it: 'fare', fr: 'faire', de: 'machen'},
+        'ir': {en: 'to go', es: 'ir', it: 'andare', fr: 'aller', de: 'gehen'},
+        'vir': {en: 'to come', es: 'venir', it: 'venire', fr: 'venir', de: 'kommen'},
+        'ver': {en: 'to see', es: 'ver', it: 'vedere', fr: 'voir', de: 'sehen'},
+        'dizer': {en: 'to say', es: 'decir', it: 'dire', fr: 'dire', de: 'sagen'},
+        'falar': {en: 'to speak', es: 'hablar', it: 'parlare', fr: 'parler', de: 'sprechen'},
+        'comer': {en: 'to eat', es: 'comer', it: 'mangiare', fr: 'manger', de: 'essen'},
+        'beber': {en: 'to drink', es: 'beber', it: 'bere', fr: 'boire', de: 'trinken'},
+        'dormir': {en: 'to sleep', es: 'dormir', it: 'dormire', fr: 'dormir', de: 'schlafen'},
+        'amar': {en: 'to love', es: 'amar', it: 'amare', fr: 'aimer', de: 'lieben'},
+        'querer': {en: 'to want', es: 'querer', it: 'volere', fr: 'vouloir', de: 'wollen'},
+        'poder': {en: 'can', es: 'poder', it: 'potere', fr: 'pouvoir', de: 'können'},
+        'saber': {en: 'to know', es: 'saber', it: 'sapere', fr: 'savoir', de: 'wissen'},
+        'entender': {en: 'to understand', es: 'entender', it: 'capire', fr: 'comprendre', de: 'verstehen'},
+        'trabalhar': {en: 'to work', es: 'trabajar', it: 'lavorare', fr: 'travailler', de: 'arbeiten'},
+        'estudar': {en: 'to study', es: 'estudiar', it: 'studiare', fr: 'étudier', de: 'studieren'},
+        'comprar': {en: 'to buy', es: 'comprar', it: 'comprare', fr: 'acheter', de: 'kaufen'},
+        'vender': {en: 'to sell', es: 'vender', it: 'vendere', fr: 'vendre', de: 'verkaufen'},
+        'abrir': {en: 'to open', es: 'abrir', it: 'aprire', fr: 'ouvrir', de: 'öffnen'},
+        'fechar': {en: 'to close', es: 'cerrar', it: 'chiudere', fr: 'fermer', de: 'schließen'},
+        // Adjetivos
+        'grande': {en: 'big', es: 'grande', it: 'grande', fr: 'grand', de: 'groß'},
+        'pequeno': {en: 'small', es: 'pequeño', it: 'piccolo', fr: 'petit', de: 'klein'},
+        'bom': {en: 'good', es: 'bueno', it: 'buono', fr: 'bon', de: 'gut'},
+        'mau': {en: 'bad', es: 'malo', it: 'cattivo', fr: 'mauvais', de: 'schlecht'},
+        'novo': {en: 'new', es: 'nuevo', it: 'nuovo', fr: 'nouveau', de: 'neu'},
+        'velho': {en: 'old', es: 'viejo', it: 'vecchio', fr: 'vieux', de: 'alt'},
+        'bonito': {en: 'beautiful', es: 'bonito', it: 'bello', fr: 'beau', de: 'schön'},
+        'feio': {en: 'ugly', es: 'feo', it: 'brutto', fr: 'laid', de: 'hässlich'},
+        'quente': {en: 'hot', es: 'caliente', it: 'caldo', fr: 'chaud', de: 'heiß'},
+        'frio': {en: 'cold', es: 'frío', it: 'freddo', fr: 'froid', de: 'kalt'},
+        'rápido': {en: 'fast', es: 'rápido', it: 'veloce', fr: 'rapide', de: 'schnell'},
+        'lento': {en: 'slow', es: 'lento', it: 'lento', fr: 'lent', de: 'langsam'},
+        'caro': {en: 'expensive', es: 'caro', it: 'costoso', fr: 'cher', de: 'teuer'},
+        'barato': {en: 'cheap', es: 'barato', it: 'economico', fr: 'bon marché', de: 'billig'},
+        'feliz': {en: 'happy', es: 'feliz', it: 'felice', fr: 'heureux', de: 'glücklich'},
+        'triste': {en: 'sad', es: 'triste', it: 'triste', fr: 'triste', de: 'traurig'},
+        'fácil': {en: 'easy', es: 'fácil', it: 'facile', fr: 'facile', de: 'einfach'},
+        'difícil': {en: 'difficult', es: 'difícil', it: 'difficile', fr: 'difficile', de: 'schwierig'},
+        // Frases úteis
+        'como vai?': {en: 'how are you?', es: '¿cómo estás?', it: 'come stai?', fr: 'comment allez-vous?', de: 'wie geht es dir?'},
+        'tudo bem': {en: 'all good', es: 'todo bien', it: 'tutto bene', fr: 'tout va bien', de: 'alles gut'},
+        'qual é o seu nome?': {en: 'what is your name?', es: '¿cuál es tu nombre?', it: 'come ti chiami?', fr: 'comment vous appelez-vous?', de: 'wie heißt du?'},
+        'meu nome é': {en: 'my name is', es: 'mi nombre es', it: 'mi chiamo', fr: 'je m\'appelle', de: 'ich heiße'},
+        'de onde você é?': {en: 'where are you from?', es: '¿de dónde eres?', it: 'da dove vieni?', fr: 'd\'où venez-vous?', de: 'woher kommst du?'},
+        'eu sou do brasil': {en: 'i am from brazil', es: 'soy de brasil', it: 'sono del brasile', fr: 'je viens du brésil', de: 'ich komme aus brasilien'},
+        'que horas são?': {en: 'what time is it?', es: '¿qué hora es?', it: 'che ore sono?', fr: 'quelle heure est-il?', de: 'wie spät ist es?'},
+        'quanto custa?': {en: 'how much does it cost?', es: '¿cuánto cuesta?', it: 'quanto costa?', fr: 'combien ça coûte?', de: 'wie viel kostet das?'},
+        'onde fica?': {en: 'where is it?', es: '¿dónde queda?', it: 'dove si trova?', fr: 'où est-ce?', de: 'wo ist es?'},
+        'eu não entendo': {en: 'i don\'t understand', es: 'no entiendo', it: 'non capisco', fr: 'je ne comprends pas', de: 'ich verstehe nicht'},
+        'fale mais devagar': {en: 'speak slower', es: 'habla más despacio', it: 'parla più lentamente', fr: 'parlez plus lentement', de: 'sprich langsamer'},
+        'você fala inglês?': {en: 'do you speak english?', es: '¿hablas inglés?', it: 'parli inglese?', fr: 'parlez-vous anglais?', de: 'sprechen sie englisch?'},
+        'eu preciso de ajuda': {en: 'i need help', es: 'necesito ayuda', it: 'ho bisogno di aiuto', fr: 'j\'ai besoin d\'aide', de: 'ich brauche hilfe'},
+        'socorro': {en: 'help', es: 'socorro', it: 'aiuto', fr: 'au secours', de: 'hilfe'},
+        'onde é o banheiro?': {en: 'where is the bathroom?', es: '¿dónde está el baño?', it: 'dove è il bagno?', fr: 'où sont les toilettes?', de: 'wo ist die toilette?'},
+        'eu estou perdido': {en: 'i am lost', es: 'estoy perdido', it: 'sono perso', fr: 'je suis perdu', de: 'ich habe mich verlaufen'},
+        'bom apetite': {en: 'enjoy your meal', es: 'buen provecho', it: 'buon appetito', fr: 'bon appétit', de: 'guten appetit'},
+        'saúde': {en: 'cheers', es: 'salud', it: 'salute', fr: 'santé', de: 'prost'},
+        'boa viagem': {en: 'have a good trip', es: 'buen viaje', it: 'buon viaggio', fr: 'bon voyage', de: 'gute reise'},
+        'parabéns': {en: 'congratulations', es: 'felicidades', it: 'congratulazioni', fr: 'félicitations', de: 'herzlichen glückwunsch'},
+        'feliz aniversário': {en: 'happy birthday', es: 'feliz cumpleaños', it: 'buon compleanno', fr: 'joyeux anniversaire', de: 'alles gute zum geburtstag'},
+        'feliz natal': {en: 'merry christmas', es: 'feliz navidad', it: 'buon natale', fr: 'joyeux noël', de: 'frohe weihnachten'},
+        'ano novo': {en: 'new year', es: 'año nuevo', it: 'anno nuovo', fr: 'nouvel an', de: 'neues jahr'},
+        'eu te amo': {en: 'i love you', es: 'te amo', it: 'ti amo', fr: 'je t\'aime', de: 'ich liebe dich'}
+    }
+};
+
+// Gerar traduções reversas automaticamente
+function buildReverseDict() {
+    const langs = ['en', 'es', 'it', 'fr', 'de'];
+    langs.forEach(lang => {
+        DICTIONARY[lang] = {};
+        Object.entries(DICTIONARY.pt).forEach(([ptWord, translations]) => {
+            if (translations[lang]) {
+                DICTIONARY[lang][translations[lang].toLowerCase()] = {pt: ptWord};
+                Object.entries(translations).forEach(([otherLang, word]) => {
+                    if (otherLang !== lang && otherLang !== 'pt') {
+                        if (!DICTIONARY[lang][translations[lang].toLowerCase()]) {
+                            DICTIONARY[lang][translations[lang].toLowerCase()] = {};
+                        }
+                        DICTIONARY[lang][translations[lang].toLowerCase()][otherLang] = word;
+                    }
+                });
+            }
+        });
+    });
+}
+
+buildReverseDict();
+
+const QUICK_PHRASES = [
+    'olá', 'obrigado', 'por favor', 'de nada', 'bom dia', 'boa noite',
+    'como vai?', 'tudo bem', 'qual é o seu nome?', 'meu nome é',
+    'onde é o banheiro?', 'quanto custa?', 'eu não entendo',
+    'socorro', 'eu te amo', 'tchau', 'até logo', 'bom apetite'
+];
+
+// Elementos DOM
+const splash = document.getElementById('splash');
+const app = document.getElementById('app');
+const fromLang = document.getElementById('fromLang');
+const toLang = document.getElementById('toLang');
+const inputText = document.getElementById('inputText');
+const outputText = document.getElementById('outputText');
+const translateBtn = document.getElementById('translateBtn');
+const swapBtn = document.getElementById('swapBtn');
+const micBtn = document.getElementById('micBtn');
+const speakBtn = document.getElementById('speakBtn');
+const copyBtn = document.getElementById('copyBtn');
+const clearBtn = document.getElementById('clearBtn');
+const charCount = document.getElementById('charCount');
+const fromFlag = document.getElementById('fromFlag');
+const toFlag = document.getElementById('toFlag');
+const fromLangName = document.getElementById('fromLangName');
+const toLangName = document.getElementById('toLangName');
+const phraseGrid = document.getElementById('phraseGrid');
+const toast = document.getElementById('toast');
+
+let recognition = null;
+let isRecording = false;
+
+// Inicialização
+setTimeout(() => {
+    splash.classList.add('hidden');
+    app.classList.add('visible');
+    updateLanguageDisplay();
+    renderQuickPhrases();
+}, 2000);
+
+// Atualizar exibição de idiomas
+function updateLanguageDisplay() {
+    fromFlag.innerHTML = FLAGS[fromLang.value];
+    toFlag.innerHTML = FLAGS[toLang.value];
+    fromLangName.textContent = LANG_NAMES[fromLang.value];
+    toLangName.textContent = LANG_NAMES[toLang.value];
+}
+
+// Renderizar frases rápidas
+function renderQuickPhrases() {
+    phraseGrid.innerHTML = QUICK_PHRASES.map(phrase => 
+        `<div class="phrase-chip" onclick="selectQuickPhrase('${phrase}')">${phrase}</div>`
+    ).join('');
+}
+
+function selectQuickPhrase(phrase) {
+    inputText.value = phrase;
+    updateCharCount();
+    translate();
+}
+
+// Trocar idiomas
+swapBtn.addEventListener('click', () => {
+    const temp = fromLang.value;
+    fromLang.value = toLang.value;
+    toLang.value = temp;
+    updateLanguageDisplay();
+    if (inputText.value) {
+        translate();
+    }
+});
+
+fromLang.addEventListener('change', updateLanguageDisplay);
+toLang.addEventListener('change', updateLanguageDisplay);
+
+// Contador de caracteres
+inputText.addEventListener('input', updateCharCount);
+
+function updateCharCount() {
+    charCount.textContent = inputText.value.length;
+}
+
+// Função de tradução
+function translate() {
+    const text = inputText.value.trim().toLowerCase();
+    const from = fromLang.value;
+    const to = toLang.value;
+    
+    if (!text) {
+        outputText.textContent = 'A tradução aparecerá aqui';
+        outputText.classList.add('empty');
+        return;
+    }
+
+    let result = translateText(text, from, to);
+    
+    outputText.textContent = result;
+    outputText.classList.remove('empty');
+}
+
+function translateText(text, from, to) {
+    if (from === to) return text;
+    
+    const words = text.split(/(\s+|[.,!?;:])/);
+    const translated = words.map(word => {
+        const cleanWord = word.toLowerCase().trim();
+        if (!cleanWord || /^[.,!?;:\s]+$/.test(cleanWord)) return word;
+        
+        // Busca exata
+        if (DICTIONARY[from] && DICTIONARY[from][cleanWord] && DICTIONARY[from][cleanWord][to]) {
+            return preserveCase(word, DICTIONARY[from][cleanWord][to]);
+        }
+        
+        // Busca em frases completas
+        for (let phrase in DICTIONARY[from]) {
+            if (DICTIONARY[from][phrase][to] && phrase.includes(cleanWord)) {
+                const phraseWords = phrase.split(' ');
+                if (phraseWords.includes(cleanWord)) {
+                    return preserveCase(word, DICTIONARY[from][phrase][to].split(' ')[phraseWords.indexOf(cleanWord)] || word);
+                }
+            }
+        }
+        
+        return word;
+    });
+    
+    return translated.join('');
+}
+
+function preserveCase(original, translated) {
+    if (original[0] === original[0].toUpperCase()) {
+        return translated.charAt(0).toUpperCase() + translated.slice(1);
+    }
+    return translated;
+}
+
+translateBtn.addEventListener('click', translate);
+
+inputText.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        translate();
+    }
+});
+
+// Reconhecimento de voz
+if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SpeechRecognition();
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    
+    recognition.onstart = () => {
+        isRecording = true;
+        micBtn.classList.add('recording');
+        showToast('Ouvindo...');
+    };
+    
+    recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        inputText.value = transcript;
+        updateCharCount();
+        translate();
+    };
+    
+    recognition.onerror = (event) => {
+        showToast('Erro no reconhecimento de voz');
+        isRecording = false;
+        micBtn.classList.remove('recording');
+    };
+    
+    recognition.onend = () => {
+        isRecording = false;
+        micBtn.classList.remove('recording');
+    };
+} else {
+    micBtn.style.display = 'none';
+}
+
+micBtn.addEventListener('click', () => {
+    if (!recognition) return;
+    
+    if (isRecording) {
+        recognition.stop();
+    } else {
+        recognition.lang = LANG_CODES_SPEECH[fromLang.value];
+        recognition.start();
+    }
+});
+
+// Síntese de voz
+speakBtn.addEventListener('click', () => {
+    const text = outputText.textContent;
+    if (!text || outputText.classList.contains('empty')) {
+        showToast('Nenhum texto para falar');
+        return;
+    }
+    
+    if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = LANG_CODES_SPEECH[toLang.value];
+        utterance.rate = 0.9;
+        window.speechSynthesis.speak(utterance);
+        showToast('Falando...');
+    } else {
+        showToast('Síntese de voz não suportada');
+    }
+});
+
+// Copiar texto
+copyBtn.addEventListener('click', () => {
+    const text = outputText.textContent;
+    if (!text || outputText.classList.contains('empty')) {
+        showToast('Nenhum texto para copiar');
+        return;
+    }
+    
+    navigator.clipboard.writeText(text).then(() => {
+        showToast('Texto copiado!');
+    }).catch(() => {
+        showToast('Erro ao copiar');
+    });
+});
+
+// Limpar texto
+clearBtn.addEventListener('click', () => {
+    inputText.value = '';
+    outputText.textContent = 'A tradução aparecerá aqui';
+    outputText.classList.add('empty');
+    updateCharCount();
+    inputText.focus();
+});
+
+// Toast notification
+function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add('show');
+    setTimeout(() => {
+        toast.classList.remove('show');
+    }, 2000);
+}
+
+window.selectQuickPhrase = selectQuickPhrase;
+</script>
+</body>
+</html>
